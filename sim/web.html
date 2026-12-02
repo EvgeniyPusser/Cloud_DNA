@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CloudDNA · Living Things</title>
+<style>
+:root { color-scheme: dark; --bg:#000; --fg:#f5f5f5; --line:#333; --button:#191919; --muted:#aaa }
+:root[data-theme=light] { color-scheme:light; --bg:#fff; --fg:#111; --line:#ddd; --button:#eee; --muted:#555 }
+* { box-sizing:border-box } body { margin:0; background:var(--bg); color:var(--fg); font:16px system-ui,sans-serif }
+main { max-width:1500px; margin:auto; padding:32px } header { display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap }
+h1 { font-size:clamp(22px,3vw,34px); margin:8px 0 } .brand { color:var(--muted); letter-spacing:.15em; font-size:14px }
+nav { display:flex; flex-wrap:wrap; gap:10px; margin:24px 0 }
+button { font:inherit; border:1px solid var(--line); border-radius:8px; padding:11px 18px; background:var(--button); color:var(--fg); cursor:pointer }
+button:hover { border-color:var(--fg) } button:focus-visible { outline:2px solid #57c778; outline-offset:3px }
+.grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(250px,.65fr); gap:24px }
+figure { margin:0 } figcaption { min-height:48px; color:var(--muted); line-height:1.5; font-size:14px }
+img { display:block; width:100%; aspect-ratio:1; image-rendering:pixelated } #body { cursor:crosshair; touch-action:manipulation }
+dl { margin:0; border-top:1px solid var(--line) } .stat { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); font-size:14px } dd { margin:0; font-variant-numeric:tabular-nums }
+#hint { color:var(--muted); font-size:14px } #error { color:#ef7070 } @media(max-width:1000px) { .grid { grid-template-columns:1fr 1fr } aside { grid-column:1/-1 } }
+@media(max-width:600px) { main { padding:18px } .grid { grid-template-columns:1fr } aside { grid-column:auto } }
+</style>
+<main>
+ <header><div><div class="brand">LIVING THINGS / CLOUD DNA</div><h1 id="title">CloudDNA</h1></div><div><button id="lang">RU</button> <button id="theme">White background</button></div></header>
+ <nav><button id="run">Pause</button><button id="damage">Damage</button><button id="reset">New seed</button></nav>
+ <div class="grid"><figure><figcaption id="bodyLabel"></figcaption><img id="body" alt=""><p id="hint"></p></figure><figure><figcaption id="fieldLabel"></figcaption><img id="field" alt=""></figure><aside><dl id="stats"></dl></aside></div>
+ <p id="error" role="status"></p>
+</main>
+<script>
+let state;
+let queue = Promise.resolve();
+const el = id => document.getElementById(id);
+function render(s) {
+ state=s;
+ document.documentElement.lang=s.lang;
+ document.documentElement.dataset.theme=s.theme;
+ const ru=s.lang==='ru', t=s.text;
+ el('title').textContent=t.title;
+ el('lang').textContent=ru?'English':'Русский';
+ el('theme').textContent=s.theme==='dark'?(ru?'Белый фон':'White background'):(ru?'Чёрный фон':'Black background');
+ el('theme').setAttribute('aria-pressed',s.theme==='light');
+ el('run').textContent=s.running?(ru?'Пауза':'Pause'):(ru?'Продолжить':'Resume');
+ el('run').setAttribute('aria-pressed',s.running);
+ for(const key of ['damage','reset']) el(key).textContent=t[key];
+ el('bodyLabel').textContent=t.body; el('fieldLabel').textContent=t.field; el('hint').textContent=t.hint;
+ for(const key of ['body','field']) { el(key).src=s[key]; el(key).alt=t[key]; }
+ el('stats').replaceChildren(...Object.entries(s.stats).map(([key,value])=>{
+  const row=document.createElement('div'); row.className='stat';
+  const label=document.createElement('dt'), number=document.createElement('dd');
+  label.textContent=t[key]; number.textContent=value; row.append(label,number); return row;
+ }));
+ el('error').textContent='';
+}
+function request(action, extra={}) {
+ queue=queue.then(async()=>{
+  const response=await fetch(action?'/api/action':'/api/state',action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra})}:{});
+  if(!response.ok) throw new Error('HTTP '+response.status);
+  render(await response.json());
+ }).catch(()=>{el('error').textContent=state?.lang==='ru'?'Нет соединения. Проверьте, что сервер запущен.':'Connection lost. Check that the server is running.';});
+ return queue;
+}
+for(const key of ['run','damage','reset','lang','theme']) el(key).onclick=()=>request(key);
+el('body').onclick=event=>{
+ if(!state) return;
+ const rect=event.currentTarget.getBoundingClientRect();
+ request('click',{row:Math.min(state.size-1,Math.floor((event.clientY-rect.top)/rect.height*state.size)),col:Math.min(state.size-1,Math.floor((event.clientX-rect.left)/rect.width*state.size))});
+};
+async function poll() {
+ if(!document.hidden) await request(state?.running?'tick':null);
+ setTimeout(poll,120);
+}
+request().then(()=>setTimeout(poll,120));
+</script>
+</html>

@@ -7,6 +7,29 @@ a **non-living shell**.
 
 ## Run
 
+### Browser / Браузер
+
+```powershell
+pip install -r requirements.txt
+python main.py --web --lang ru
+```
+
+The browser opens automatically at **http://127.0.0.1:8000**.
+Use **Русский / English** to switch languages and **White background / Black background**
+to switch between white and black backgrounds without resetting the simulation.
+Pause/resume, random damage, new seed, and click-to-damage are available.
+
+Браузер откроется автоматически. Кнопки **Русский / English** меняют язык,
+**Белый фон / Чёрный фон** — фон. Симуляция при переключении продолжается.
+Можно поставить её на паузу, повредить тело кнопкой или щелчком и создать новый seed.
+
+Keep the terminal open; stop the server with **Ctrl+C**.
+If port 8000 is busy, use `--port 8001`.
+Use `--no-browser` to start without opening a browser tab.
+This is a local server; tabs share one simulation, which advances while a tab is visible.
+
+### Desktop window
+
 ```
 pip install -r requirements.txt
 python main.py

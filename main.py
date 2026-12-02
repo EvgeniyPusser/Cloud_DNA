@@ -22,6 +22,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--stress", type=float, default=0.3, help="environmental stress 0..1")
     p.add_argument("--demand", type=float, default=0.7, help="human demand 0..1")
     p.add_argument("--save", help="run without a window and save a PNG here")
+    p.add_argument("--web", action="store_true", help="open the simulator in a browser")
+    p.add_argument("--port", type=int, default=8000, help="local web server port")
+    p.add_argument("--no-browser", action="store_true", help="do not open the browser automatically")
     p.add_argument("--steps", type=int, default=300, help="steps for --save")
     p.add_argument("--damage-at", type=int, default=None, help="step of one random damage for --save")
     return p.parse_args()
@@ -29,7 +32,13 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    if args.web and args.save:
+        raise SystemExit("Choose either --web or --save.")
     conditions = EmbodimentConditions(environmental_stress=args.stress, human_demand=args.demand)
+    if args.web:
+        from sim.web_app import serve
+        serve(args.seed, args.lang, args.theme, conditions, args.port, not args.no_browser)
+        return
     if args.save:
         import matplotlib
         matplotlib.use("Agg")
